@@ -2400,3 +2400,7 @@ DSN039-S_2026-047.csv to Box with rclone
 2026-12-03 09:48:24 Uploaded files DSN029T_JB.csv to influx
 2026-12-03 09:48:28 Uploaded DSN029-T_26_111.csv to Box with rclone
 2026-12-03 09:48:29 Deleted temp files.
+2026-12-05 18:36:21 Start DSN-process_data.
+2026-12-05 18:37:28 Uploaded files DSN008S_OracleSP.csv to influx
+2026-12-05 18:37:31 Uploaded DSN008-S_26_005.csv to Box with rclone
+2026-12-05 18:37:32 Deleted temp files.
