@@ -1,6 +1,6 @@
 #----
-version="DSN_python V04.1"
-version_date="11/21/2026"
+version="DSN_python V04.2"
+version_date="12/07/2026"
 print("DSN_V04.py version ",version_date)
 #----
 #     Original FORTRAN written by A.D. Grauer
@@ -31,7 +31,9 @@ import astropy.units as u
 import astropy.coordinates as coord
 from astropy.time import Time
 from astropy.coordinates import AltAz, EarthLocation, SkyCoord, Galactic
-from astropy.coordinates import get_sun, get_moon
+from astropy.coordinates import get_sun, get_body
+def get_moon(t, location=None):  # get_moon was removed in astropy 7; works on old and new
+    return get_body("moon", t, location)
 from astropy.io import fits
 from scipy.optimize import curve_fit
 import ephem
@@ -174,6 +176,35 @@ def tloc_ut(frame_sensor):
     df["Tloc"]=df["Tloc"].dt.tz_localize(None)
     df["UT"]=df["UT"].dt.tz_localize(None)
     return ut,df
+#***************one-point outlier (spike) filter
+# A reading is a spike when it stands out from its four neighbours (two on each
+# side): its offset from their median must exceed SPIKE_DMAG AND exceed
+# SPIKE_K times the neighbours' own range. Quiet neighbours (clear sky, steady
+# cloud) let a 1-mag spike through the test; jumpy neighbours (moonlit broken
+# cloud, twilight slopes) raise the bar, so real sky variations are kept.
+# All five readings must lie in the same night with no gap longer than
+# SPIKE_MAXGAP read intervals.
+SPIKE_DMAG = 1.0    # mag, minimum offset from the neighbours' median
+SPIKE_K = 2.0       # offset must also exceed SPIKE_K x range of the 4 neighbours
+SPIKE_MAXGAP = 2.5  # in units of the read interval
+def find_spikes(jdv, mag, read_delta_min):
+    jdv = np.asarray(jdv, dtype=float)
+    mag = np.asarray(mag, dtype=float)
+    n = len(mag)
+    spike = np.zeros(n, bool)
+    maxgap = SPIKE_MAXGAP * read_delta_min / 1440.
+    for i in range(2, n - 2):
+        if np.any(np.diff(jdv[i - 2:i + 3]) > maxgap):
+            continue
+        nb = mag[[i - 2, i - 1, i + 1, i + 2]]
+        dev = abs(mag[i] - np.median(nb))
+        if dev > SPIKE_DMAG and dev > SPIKE_K * np.ptp(nb):
+            spike[i] = True
+    # never drop two adjacent readings: that is a real feature, not a spike
+    both = spike[:-1] & spike[1:]
+    spike[:-1][both] = False
+    spike[1:][both] = False
+    return spike
 #***************
 # lambda function center time on local midnight
 jdlam=(lambda jd : jd if jd<12 else jd-24)
@@ -733,6 +764,16 @@ icount=len(frame_sensor)
 # cleanup sunalt, FINAL VERSION
 SQM=np.array(frame_sensor.SQM.values)
 nst_index=[i for i in range(icount) if nsun[i]==0 and SQM[i]>1.] # reset it
+# drop one-point outliers (spikes) before the chisquared fit
+_spk = find_spikes(JD[nst_index], SQM[nst_index], read_delta)
+if _spk.any():
+    _spk_idx = [nst_index[k] for k in np.where(_spk)[0]]
+    for k in _spk_idx:
+        print(f"Spike dropped: {frame_sensor.UT.iloc[k]} SQM {SQM[k]:.2f} "
+              f"(neighbours {SQM[nst_index[nst_index.index(k)-1]]:.2f}, "
+              f"{SQM[nst_index[nst_index.index(k)+1]]:.2f})")
+    nst_index = [nst_index[k] for k in range(len(nst_index)) if not _spk[k]]
+print(f"One-point outlier filter: dropped {int(_spk.sum())} readings")
 df=frame_sensor.iloc[nst_index]
 frame_sensor=df.reset_index(drop=True)
 if frame_sensor.empty:
