@@ -30,9 +30,9 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: '3.x'
 
       - name: Install dependencies and configure rclone
         shell: bash
@@ -51,14 +51,18 @@ jobs:
           chmod 600 "$HOME/.config/rclone/rclone.conf"
 
           echo "Configured remotes:"
-          rclone listremotes
+          # Read the complete output before checking it. With pipefail,
+          # grep -q can close a pipe early and make rclone fail with SIGPIPE,
+          # incorrectly reporting a configured remote as missing.
+          configured_remotes="$(rclone listremotes)"
+          printf '%s\n' "$configured_remotes"
 
-          rclone listremotes | grep -Fxq 'soazdsn:' || {
+          grep -Fxq 'soazdsn:' <<< "$configured_remotes" || {
             echo "ERROR: soazdsn: is missing from RCLONE_CONFIG" >&2
             exit 1
           }
 
-          rclone listremotes | grep -Fxq 'DSNBox:' || {
+          grep -Fxq 'DSNBox:' <<< "$configured_remotes" || {
             echo "ERROR: DSNBox: is missing from RCLONE_CONFIG" >&2
             exit 1
           }
@@ -152,7 +156,8 @@ jobs:
           echo "NEW_PATH: $NEW_PATH"
           echo "BOX_REMOTE: $BOX_REMOTE"
 
-          if find "$NEW_PATH" -maxdepth 1 -type f | grep -q .; then
+          first_new_file="$(find "$NEW_PATH" -maxdepth 1 -type f -print -quit)"
+          if [ -n "$first_new_file" ]; then
             rclone copy "$NEW_PATH" "$BOX_REMOTE" \
               --ignore-existing \
               --filter '+ *.dat' \
