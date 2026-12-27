@@ -2422,3 +2422,18 @@ DSN047S_Tubac1.csv to influx
 2026-12-09 23:08:54 Uploaded DSN047-S_26_005.csv
 DSN014-S_26_057.csv to Box with rclone
 2026-12-09 23:08:55 Deleted temp files.
+2026-12-27 19:47:03 Start DSN-process_data.
+2026-12-27 20:09:07 Uploaded files DSN001S_MMT.csv
+DSN021S_VATT.csv
+DSN022S_TumacacoriNHP.csv
+DSN024S_Winer.csv
+DSN039S_SRER.csv to influx
+2026-12-27 20:09:19 Uploaded DSN039-S_2026-049.csv
+DSN021-S_26_020.csv
+DSN022-S_26_001.csv
+DSN021-S_26_019.csv
+DSN039-S_2026-050.csv
+DSN001-S_2026-049.csv
+DSN024-S_2026-049.csv
+DSN024-S_2026-050.csv to Box with rclone
+2026-12-27 20:09:20 Deleted temp files.
