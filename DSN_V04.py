@@ -1,6 +1,6 @@
 #----
-version="DSN_python V04.2"
-version_date="12/07/2026"
+version="DSN_python V04.3"
+version_date="12/27/2026"
 print("DSN_V04.py version ",version_date)
 #----
 #     Original FORTRAN written by A.D. Grauer
@@ -165,11 +165,33 @@ def mycurve_fit(x, y, ndata, degree):
 #    chi2 = np.max([np.sum((y_dif)*(y_dif)),1.E-5])
 #    return chi2 
 #***********************
-def tloc_ut(frame_sensor):
+def tloc_ut(frame_sensor, excel_header_rows=0):
     df=frame_sensor.copy()
 # Arizona Timezone
     arizona_tz = pytz.timezone("America/Phoenix")
-    df["Tloc"] = pd.to_datetime(df["Tloc"], format="%y%m%d%H%M")
+    # Excel stores compact YYMMDDHHMM values as numbers, often with .0.
+    # Restore leading zeros and reject malformed or impossible calendar dates
+    # before timezone conversion. Keep the original values for diagnostics.
+    raw_dates = df["Tloc"].copy()
+    date_text = (raw_dates.astype("string").str.strip()
+                 .str.replace(r"\.0+$", "", regex=True).str.zfill(10))
+    date_text = date_text.where(date_text.str.fullmatch(r"[0-9]{10}", na=False))
+    parsed_dates = pd.to_datetime(
+        date_text, format="%y%m%d%H%M", exact=True, errors="coerce"
+    )
+    bad_dates = parsed_dates.isna()
+    if bad_dates.any():
+        print(f"[XLSX dates] Dropping {int(bad_dates.sum())} of {len(df)} "
+              "rows with invalid timestamps (expected YYMMDDHHMM).")
+        for row_index, value in raw_dates.loc[bad_dates].iloc[:10].items():
+            excel_row = row_index + excel_header_rows + 1
+            print(f"  Excel row {excel_row}: Tloc={value!r}")
+        if bad_dates.sum() > 10:
+            print(f"  ... {int(bad_dates.sum()) - 10} more invalid-date rows dropped.")
+    df = df.loc[~bad_dates].copy()
+    if df.empty:
+        raise ValueError("No valid XLSX timestamps remain after date validation.")
+    df["Tloc"] = parsed_dates.loc[~bad_dates]
     df["Tloc"] = df["Tloc"].dt.tz_localize(arizona_tz)
     df["UT"] = df["Tloc"].dt.tz_convert("UTC")
     ut = df["UT"].dt.strftime('%Y-%m-%dT%H:%M:%S Z')
@@ -505,7 +527,11 @@ if sensor_name == 'SQM1': # .xlsx data
     frame_sensor.columns=orig_cols
     frame_sensor.drop(['Solar','Windd','Barom','Precip','Stempc','Dtempc'],
                       axis=1, inplace=True)
-    UT,frame_sensor = tloc_ut(frame_sensor)
+    try:
+        UT,frame_sensor = tloc_ut(frame_sensor, excel_header_rows=head_skip)
+    except ValueError as exc:
+        print(f"ERROR: {exc} Input file: {in_file}")
+        sys.exit(1)
     # XLSX-only sanity filters (meteo)
     # Drop non-physical values: Etempc < -10 C, RH < 0
     # Log counts before/after with print()
