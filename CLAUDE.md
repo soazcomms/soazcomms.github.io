@@ -12,7 +12,7 @@ The **Dark Sky Network (DSN)** monitors night sky brightness across Southern Ari
 
 ```bash
 # Process a raw SQM/TESS data file (core step)
-python DSN_V03.py <DataFile>
+python DSN_V04.py <DataFile>
 
 # Query InfluxDB and export CSV
 python DSN_generate_csv.py --label <LABEL> --from <ISO_DATE> --to <ISO_DATE>
@@ -34,7 +34,7 @@ No test framework exists. Validation happens through GitHub Actions workflow run
 
 ### Local Testing
 
-`DSN_V03.py` checks the `TESTING` environment variable to relocate `DSNsites.csv`:
+`DSN_V04.py` checks the `TESTING` environment variable to relocate `DSNsites.csv`:
 
 ```bash
 export TESTING=1
@@ -45,7 +45,7 @@ python DSN_V03.py <DataFile>
 ## Data Pipeline (6 Steps)
 
 1. **Ingest**: Raw `.dat` files uploaded to `DSNdata/NEW` (manual or via Raspberry Pi)
-2. **Process**: `DSN_V03.py` calculates chi-squared, moon altitude, LST, luminance per file; writes `.csv` to `DSNdata/INFLUX` and `DSNdata/BOX`
+2. **Process**: `DSN_V04.py` calculates chi-squared, moon altitude, LST, luminance per file; writes `.csv` to `DSNdata/INFLUX` and `DSNdata/BOX`
 3. **Store**: CSVs pushed to InfluxDB (AWS); tagged by site label for Grafana routing
 4. **Cleanup**: Processed `.dat` files deleted from `DSNdata/NEW`
 5. **Archive**: `DSNdata/BOX` files uploaded to Box.com `DSNdata/ARCHIVE`, then deleted locally
@@ -64,7 +64,7 @@ Processed CSV: `DSNnnn-U_SiteName_yy.csv`
 
 | Component | Role |
 |---|---|
-| `DSN_V03.py` | Core processor: reads raw files, applies astronomical calculations |
+| `DSN_V04.py` | Core processor: reads raw files, applies astronomical calculations |
 | `DSN_generate_analysis.py` | Generates histograms, heatmaps, jellyfish plots from exported CSVs |
 | `DSN_production_v2.py` | Full analysis pipeline: download Box data, quality filters, monthly medians, maps |
 | `DSN_generate_csv.py` | InfluxDB query → CSV export |
@@ -74,7 +74,7 @@ Processed CSV: `DSNnnn-U_SiteName_yy.csv`
 | `.github/workflows/` | GitHub Actions: weekly processing, monthly TESS pull, on-demand analysis/CSV export |
 | `DSNweb.v04.html`, `DSNmap.v04.html` | Main web UIs (hosted on GitHub Pages) |
 
-### Sensor Formats Handled by `DSN_V03.py`
+### Sensor Formats Handled by `DSN_V04.py`
 
 | Sensor value in `DSNsites.csv` | Source | Notes |
 |---|---|---|
