@@ -2,9 +2,9 @@
 ## DSN
 The Dark Sky Network (DSN): monitoring the night sky brightness over Southern Arizona 
 for the next ten years, starting in 2025. We use SQM and TESS units. Several units are in place, and have
-been running for up to 7 years. Their data are periodically incorporated in our data space. 
+been running for up to 9 years. Their data are periodically incorporated in our data space. 
 We took delivery of SQM units on 2/6/25 and TESS units on 5/19/25. 
-As of 10/19/25, we have 17 units in the DSN.
+As of 12/30/26, we have 23 units in the DSN.
 > [!CAUTION]
 > This code is a work in progress.
 
@@ -35,7 +35,7 @@ These files are an archive of processed data.
 ### Step 3
 The .csv format is appropriate for input to **influxDB**, which 
 feeds into **Grafana** for visualization. Each .csv file is uploaded into
-influxDB, and then deleted from DSNdata/INFLUX. Each .csv file that [DSN_python](https://github.com/soazcomms/soazcomms.github.io/blob/main/DSN_V03.py)
+influxDB, and then deleted from DSNdata/INFLUX. Each .csv file that [DSN_python](https://github.com/soazcomms/soazcomms.github.io/blob/main/DSN_V04.py)
 writes is tagged with the site label, DSNnnn-U_SiteName, for influxDB to include it in the appropriate "dashboard," 
 each of which is specific to the site so that **Grafana** can display it.
 ### Step 4
